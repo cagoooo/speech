@@ -3786,7 +3786,7 @@ function renderMarkdown(raw) {
 }
 
 // ==================== MODEL MANAGEMENT ====================
-let activeModel = 'gemini-2.5-flash-lite'; // runtime default, overridden after detection
+let activeModel = 'gemini-3.5-flash-lite'; // runtime default, overridden after detection
 
 // 自動偵測是否在本機伺服器執行（localhost），決定走 proxy 或直接呼叫
 const IS_LOCAL = ['localhost','127.0.0.1'].includes(location.hostname);
@@ -3840,25 +3840,22 @@ async function detectModels(){
     const allModels = data.models || [];
 
     // Keep only models that support generateContent
+    // gemini-1.x／2.x 已停用或不開放新金鑰（2026-12-01 起新金鑰會 404），不列入選單
     const genModels = allModels.filter(m =>
       m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent')
+      && !/^models\/gemini-[12]\./.test(m.name)
     );
 
     if(!genModels.length){ throw new Error('未找到支援 generateContent 的模型'); }
 
-    // Score each model to sort best first（2.5-flash-lite 最優先：速度快、品質好）
+    // Score each model to sort best first（3.5-flash-lite 最優先：速度快、免費金鑰也能用）
     function score(name){
-      if(name.includes('2.5-flash-lite')) return 105;
-      if(name.includes('2.5-pro'))  return 100;
-      if(name.includes('2.5-flash'))return 90;
-      if(name.includes('2.5'))      return 85;
-      if(name.includes('2.0-flash-lite')) return 60;
-      if(name.includes('2.0-flash'))return 70;
-      if(name.includes('2.0'))      return 65;
-      if(name.includes('1.5-pro'))  return 50;
-      if(name.includes('1.5-flash'))return 40;
-      if(name.includes('pro'))      return 30;
-      if(name.includes('flash'))    return 20;
+      if(name.includes('3.5-flash-lite')) return 105;
+      if(name.includes('3.1-flash-lite')) return 100;
+      if(name.includes('3.8-flash'))      return 95;
+      if(name.includes('flash-lite'))     return 90;
+      if(name.includes('flash'))          return 80;
+      if(name.includes('pro'))            return 70;
       return 10;
     }
     genModels.sort((a,b)=>score(b.name)-score(a.name));
@@ -3941,7 +3938,7 @@ async function testApiKey(){
   }
 
   try{
-    const probeModel = activeModel || 'gemini-2.5-flash-lite';
+    const probeModel = activeModel || 'gemini-3.5-flash-lite';
     const url=geminiUrl(probeModel, key);
     const res=await fetch(url,{
       method:'POST',
